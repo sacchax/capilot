@@ -1,0 +1,42 @@
+{
+  "name": "@capilot/cli",
+  "version": "0.1.0",
+  "description": "Command-line interface for CAPILOT.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "capilot": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rimraf dist",
+    "test:e2e": "vitest run src/e2e.test.ts"
+  },
+  "dependencies": {
+    "@capilot/core": "workspace:*",
+    "@capilot/parser": "workspace:*",
+    "@capilot/adapter-express": "workspace:*",
+    "@capilot/openapi": "workspace:*",
+    "@capilot/exporter-markdown": "workspace:*",
+    "commander": "^13.1.0",
+    "yaml": "^2.7.0",
+    "jiti": "^2.4.2"
+  },
+  "devDependencies": {
+    "rimraf": "^6.0.1",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  },
+  "author": {
+    "name": "SACCHA",
+    "url": "https://github.com/sacchax"
+  }
+}

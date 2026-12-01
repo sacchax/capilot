@@ -1,0 +1,14 @@
+{
+  "name": "capilot-example-express-api",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "express": "^5.0.1",
+    "@types/express": "^5.0.0",
+    "zod": "^3.24.2"
+  },
+  "author": {
+    "name": "SACCHA",
+    "url": "https://github.com/sacchax"
+  }
+}
