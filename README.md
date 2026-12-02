@@ -52,17 +52,16 @@ Use the package manager already used by your project. You do not need to install
 
 CAPILOT provides two primary packages for end users:
 
-| Package | Purpose |
-|---|---|
+| Package        | Purpose                                                          |
+| -------------- | ---------------------------------------------------------------- |
 | `@capilot/cli` | Command-line interface for scanning and generating documentation |
-| `capilot` | Main SDK package and unified public API |
+| `capilot`      | Main SDK package and unified public API                          |
 
 ### npm Registry
 
 - [capilot](https://www.npmjs.com/package/capilot)
 - [@capilot/cli](https://www.npmjs.com/package/@capilot/cli)
 - [CAPILOT npm organization](https://www.npmjs.com/org/capilot)
-
 
 Supporting packages in the `@capilot/*` scope are installed automatically as dependencies. You generally do not need to install them individually.
 
@@ -160,17 +159,17 @@ Update the project details and source directory to match your application.
 
 ### Configuration options
 
-| Option | Description |
-|---|---|
-| `project.name` | API project name |
-| `project.version` | API version |
-| `project.description` | Optional API description |
-| `source.directory` | Directory containing source files to scan |
-| `source.include` | Glob patterns for source files to include |
-| `source.exclude` | Glob patterns for source files to exclude |
-| `framework` | Framework adapter; currently documented setup uses `express` |
-| `output.directory` | Directory where generated documentation is written |
-| `output.formats` | Documentation formats to generate, such as `openapi` and `markdown` |
+| Option                | Description                                                         |
+| --------------------- | ------------------------------------------------------------------- |
+| `project.name`        | API project name                                                    |
+| `project.version`     | API version                                                         |
+| `project.description` | Optional API description                                            |
+| `source.directory`    | Directory containing source files to scan                           |
+| `source.include`      | Glob patterns for source files to include                           |
+| `source.exclude`      | Glob patterns for source files to exclude                           |
+| `framework`           | Framework adapter; currently documented setup uses `express`        |
+| `output.directory`    | Directory where generated documentation is written                  |
+| `output.formats`      | Documentation formats to generate, such as `openapi` and `markdown` |
 
 ### 3. Scan API endpoints
 
@@ -260,13 +259,13 @@ Swagger UI is the default renderer.
 
 ## CLI Commands
 
-| Command | Description |
-|---|---|
-| `capilot init` | Create a starter `capilot.config.ts` file |
-| `capilot scan` | Scan source files and discover API endpoints |
-| `capilot generate` | Generate API documentation |
-| `capilot validate` | Validate an OpenAPI document |
-| `capilot preview` | Preview generated documentation |
+| Command            | Description                                  |
+| ------------------ | -------------------------------------------- |
+| `capilot init`     | Create a starter `capilot.config.ts` file    |
+| `capilot scan`     | Scan source files and discover API endpoints |
+| `capilot generate` | Generate API documentation                   |
+| `capilot validate` | Validate an OpenAPI document                 |
+| `capilot preview`  | Preview generated documentation              |
 
 Display CLI help:
 
@@ -305,10 +304,10 @@ docs/
     └── preview.html
 ```
 
-| File | Description |
-|---|---|
-| `openapi.json` | Generated OpenAPI 3.1 specification |
-| `README.md` | Generated API documentation in Markdown |
+| File           | Description                                              |
+| -------------- | -------------------------------------------------------- |
+| `openapi.json` | Generated OpenAPI 3.1 specification                      |
+| `README.md`    | Generated API documentation in Markdown                  |
 | `preview.html` | HTML page for previewing the generated API documentation |
 
 Change the destination through `output.directory` in `capilot.config.ts`.

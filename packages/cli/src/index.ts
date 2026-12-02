@@ -98,7 +98,9 @@ program
       const issues = validateOpenApi(openapi);
       const errors = issues.filter((issue) => issue.severity === 'error');
       if (errors.length) {
-        throw new Error(`Generated OpenAPI document is invalid:\n${errors.map((issue) => `- ${issue.code} at ${issue.path}: ${issue.message}`).join('\n')}`);
+        throw new Error(
+          `Generated OpenAPI document is invalid:\n${errors.map((issue) => `- ${issue.code} at ${issue.path}: ${issue.message}`).join('\n')}`,
+        );
       }
       await writeFile(
         resolve(outputDirectory, 'openapi.json'),
@@ -129,9 +131,10 @@ program
     }
     const errors = issues.filter((issue) => issue.severity === 'error');
     if (errors.length) throw new Error(`OpenAPI validation failed with ${errors.length} error(s).`);
-    console.log(`OpenAPI validation passed${issues.length ? ` with ${issues.length} warning(s)` : ''}.`);
+    console.log(
+      `OpenAPI validation passed${issues.length ? ` with ${issues.length} warning(s)` : ''}.`,
+    );
   });
-
 
 program
   .command('preview')
@@ -147,7 +150,9 @@ program
     const issues = validateOpenApi(document);
     const errors = issues.filter((issue) => issue.severity === 'error');
     if (errors.length) {
-      throw new Error(`Cannot preview invalid OpenAPI document:\n${errors.map((issue) => `- ${issue.code} at ${issue.path}: ${issue.message}`).join('\n')}`);
+      throw new Error(
+        `Cannot preview invalid OpenAPI document:\n${errors.map((issue) => `- ${issue.code} at ${issue.path}: ${issue.message}`).join('\n')}`,
+      );
     }
     const outputPath = resolve(options.output);
     await mkdir(resolve(outputPath, '..'), { recursive: true });

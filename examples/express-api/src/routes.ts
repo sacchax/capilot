@@ -33,7 +33,10 @@ router.get(
 
 router.post(
   '/users',
-  (request: Request<Record<string, never>, UserResponse, CreateUserBody>, response: Response<UserResponse>) => {
+  (
+    request: Request<Record<string, never>, UserResponse, CreateUserBody>,
+    response: Response<UserResponse>,
+  ) => {
     CreateUserSchema.parse(request.body);
     return response.status(201).json({ id: 'user_1', ...request.body });
   },

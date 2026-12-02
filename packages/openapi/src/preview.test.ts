@@ -11,7 +11,7 @@ describe('generateOpenApiPreviewHtml', () => {
   it('embeds the OpenAPI document and uses Swagger UI by default', () => {
     const html = generateOpenApiPreviewHtml(document);
     expect(html).toContain('swagger-ui-dist@5.18.2');
-    expect(html).toContain("const spec={\"openapi\":\"3.1.0\"");
+    expect(html).toContain('const spec={"openapi":"3.1.0"');
     expect(html).toContain('SwaggerUIBundle({spec');
   });
 
@@ -22,7 +22,10 @@ describe('generateOpenApiPreviewHtml', () => {
   });
 
   it('escapes script-breaking characters in embedded JSON', () => {
-    const html = generateOpenApiPreviewHtml({ ...document, info: { title: '</script><script>alert(1)</script>', version: '1' } });
+    const html = generateOpenApiPreviewHtml({
+      ...document,
+      info: { title: '</script><script>alert(1)</script>', version: '1' },
+    });
     expect(html).not.toContain('</script><script>alert(1)</script>');
     expect(html).toContain('\\u003c/script\\u003e');
   });

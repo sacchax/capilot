@@ -23,10 +23,31 @@ type RouteRecord = {
   handlers: ts.Expression[];
   sourceText: string;
 };
-type MountRecord = { receiver: string; prefix: string; child: string; node: ts.Node; sourceFile: ts.SourceFile; file: string };
-type FileModel = { routers: Set<string>; routes: RouteRecord[]; mounts: MountRecord[]; warnings: ScanWarning[] };
+type MountRecord = {
+  receiver: string;
+  prefix: string;
+  child: string;
+  node: ts.Node;
+  sourceFile: ts.SourceFile;
+  file: string;
+};
+type FileModel = {
+  routers: Set<string>;
+  routes: RouteRecord[];
+  mounts: MountRecord[];
+  warnings: ScanWarning[];
+};
 
-const HTTP_METHODS = new Set<HttpMethod>(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD', 'TRACE']);
+const HTTP_METHODS = new Set<HttpMethod>([
+  'GET',
+  'POST',
+  'PUT',
+  'PATCH',
+  'DELETE',
+  'OPTIONS',
+  'HEAD',
+  'TRACE',
+]);
 
 function staticString(node: ts.Expression | undefined): string | undefined {
   if (!node) return undefined;
@@ -47,10 +68,16 @@ function propertyCall(node: ts.CallExpression): { receiver: string; method: stri
 function findRouteCall(expression: ts.Expression): ts.CallExpression | undefined {
   let current: ts.Expression = expression;
   while (ts.isCallExpression(current)) {
-    if (ts.isPropertyAccessExpression(current.expression) && current.expression.name.text.toLowerCase() === 'route') {
+    if (
+      ts.isPropertyAccessExpression(current.expression) &&
+      current.expression.name.text.toLowerCase() === 'route'
+    ) {
       return current;
     }
-    if (ts.isPropertyAccessExpression(current.expression) && ts.isCallExpression(current.expression.expression)) {
+    if (
+      ts.isPropertyAccessExpression(current.expression) &&
+      ts.isCallExpression(current.expression.expression)
+    ) {
       current = current.expression.expression;
       continue;
     }
@@ -65,7 +92,11 @@ function methodFromName(name: string): HttpMethod | undefined {
 }
 
 function joinRoutePath(prefix: string, route: string): string {
-  const joined = `/${[prefix, route].filter(Boolean).map((part) => part.replace(/^\/+|\/+$/g, '')).filter(Boolean).join('/')}`;
+  const joined = `/${[prefix, route]
+    .filter(Boolean)
+    .map((part) => part.replace(/^\/+|\/+$/g, ''))
+    .filter(Boolean)
+    .join('/')}`;
   return normalizePath(joined);
 }
 
@@ -74,16 +105,26 @@ function toEndpointPath(route: string): string {
 }
 
 function makeEndpoint(record: RouteRecord, path: string, projectRoot: string): ApiEndpoint {
-  const { line, character } = record.sourceFile.getLineAndCharacterOfPosition(record.node.getStart(record.sourceFile));
+  const { line, character } = record.sourceFile.getLineAndCharacterOfPosition(
+    record.node.getStart(record.sourceFile),
+  );
   const normalizedPath = toEndpointPath(path);
-  const endpointId = `${record.method.toLowerCase()}-${normalizedPath.replace(/[{}\/]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'root'}`;
+  const endpointId = `${record.method.toLowerCase()}-${
+    normalizedPath
+      .replace(/[{}\/]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || 'root'
+  }`;
   return {
     id: `${relative(projectRoot, record.file)}:${line + 1}:${endpointId}`,
     method: record.method,
     path: normalizedPath,
     tags: [],
     parameters: [...path.matchAll(/:([A-Za-z0-9_]+)/g)].map((match) => ({
-      name: match[1]!, in: 'path' as const, required: true, schema: { type: 'string' },
+      name: match[1]!,
+      in: 'path' as const,
+      required: true,
+      schema: { type: 'string' },
     })),
     responses: [{ statusCode: '200', description: 'Successful response' }],
     security: [],
@@ -101,7 +142,11 @@ function isRouterFactory(expression: ts.Expression): boolean {
 }
 
 function isExpressFactory(expression: ts.Expression): boolean {
-  return ts.isCallExpression(expression) && ts.isIdentifier(expression.expression) && expression.expression.text === 'express';
+  return (
+    ts.isCallExpression(expression) &&
+    ts.isIdentifier(expression.expression) &&
+    expression.expression.text === 'express'
+  );
 }
 
 function analyzeFile(sourceFile: ts.SourceFile, file: string): FileModel {
@@ -111,8 +156,10 @@ function analyzeFile(sourceFile: ts.SourceFile, file: string): FileModel {
   const discover = (node: ts.Node): void => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const name = node.name.text;
-      if (isRouterFactory(node.initializer) || isExpressFactory(node.initializer)) model.routers.add(name);
-      else if (ts.isIdentifier(node.initializer) && model.routers.has(node.initializer.text)) model.routers.add(name);
+      if (isRouterFactory(node.initializer) || isExpressFactory(node.initializer))
+        model.routers.add(name);
+      else if (ts.isIdentifier(node.initializer) && model.routers.has(node.initializer.text))
+        model.routers.add(name);
     }
     ts.forEachChild(node, discover);
   };
@@ -124,26 +171,54 @@ function analyzeFile(sourceFile: ts.SourceFile, file: string): FileModel {
       if (call && model.routers.has(call.receiver)) {
         if (call.method === 'route') {
           const path = staticString(node.arguments[0]);
-          if (path === undefined) model.warnings.push({ code: 'EXPRESS_DYNAMIC_ROUTE', message: 'Skipped an Express route with a non-static path.' });
+          if (path === undefined)
+            model.warnings.push({
+              code: 'EXPRESS_DYNAMIC_ROUTE',
+              message: 'Skipped an Express route with a non-static path.',
+            });
         } else if (call.method === 'use') {
           const args = node.arguments;
           let prefix = '';
-          if (args.length > 0 && staticString(args[0]) !== undefined) prefix = staticString(args[0])!;
-          const childExpression = args.find((argument, index) =>
-            (prefix ? index > 0 : true) && ts.isIdentifier(argument) && model.routers.has(argument.text),
+          if (args.length > 0 && staticString(args[0]) !== undefined)
+            prefix = staticString(args[0])!;
+          const childExpression = args.find(
+            (argument, index) =>
+              (prefix ? index > 0 : true) &&
+              ts.isIdentifier(argument) &&
+              model.routers.has(argument.text),
           );
           const child = identifierName(childExpression);
           if (child && model.routers.has(child)) {
             model.mounts.push({ receiver: call.receiver, prefix, child, node, sourceFile, file });
-          } else if (args.length > 0 && (ts.isIdentifier(args[0]!) || (args.length > 1 && ts.isIdentifier(args[1]!)))) {
+          } else if (
+            args.length > 0 &&
+            (ts.isIdentifier(args[0]!) || (args.length > 1 && ts.isIdentifier(args[1]!)))
+          ) {
             // Middleware functions are intentionally ignored; only known router mounts are followed.
           }
         } else {
           const method = methodFromName(call.method);
           if (method) {
             const path = staticString(node.arguments[0]);
-            if (path !== undefined) model.routes.push({ receiver: call.receiver, method, path, node, order: ts.isPropertyAccessExpression(node.expression) ? node.expression.name.getStart(sourceFile) : node.getStart(sourceFile), sourceFile, file, handlers: [...node.arguments].slice(1), sourceText: sourceFile.text });
-            else model.warnings.push({ code: 'EXPRESS_DYNAMIC_ROUTE', message: 'Skipped an Express route with a non-static path.' });
+            if (path !== undefined)
+              model.routes.push({
+                receiver: call.receiver,
+                method,
+                path,
+                node,
+                order: ts.isPropertyAccessExpression(node.expression)
+                  ? node.expression.name.getStart(sourceFile)
+                  : node.getStart(sourceFile),
+                sourceFile,
+                file,
+                handlers: [...node.arguments].slice(1),
+                sourceText: sourceFile.text,
+              });
+            else
+              model.warnings.push({
+                code: 'EXPRESS_DYNAMIC_ROUTE',
+                message: 'Skipped an Express route with a non-static path.',
+              });
           }
         }
       }
@@ -153,10 +228,31 @@ function analyzeFile(sourceFile: ts.SourceFile, file: string): FileModel {
         const routeCall = findRouteCall(node.expression.expression);
         const base = routeCall ? propertyCall(routeCall) : undefined;
         const method = methodFromName(node.expression.name.text.toLowerCase());
-        if (routeCall && base && model.routers.has(base.receiver) && base.method === 'route' && method) {
+        if (
+          routeCall &&
+          base &&
+          model.routers.has(base.receiver) &&
+          base.method === 'route' &&
+          method
+        ) {
           const path = staticString(routeCall.arguments[0]);
-          if (path !== undefined) model.routes.push({ receiver: base.receiver, method, path, node, order: node.expression.name.getStart(sourceFile), sourceFile, file, handlers: [...node.arguments], sourceText: sourceFile.text });
-          else model.warnings.push({ code: 'EXPRESS_DYNAMIC_ROUTE', message: 'Skipped an Express route with a non-static path.' });
+          if (path !== undefined)
+            model.routes.push({
+              receiver: base.receiver,
+              method,
+              path,
+              node,
+              order: node.expression.name.getStart(sourceFile),
+              sourceFile,
+              file,
+              handlers: [...node.arguments],
+              sourceText: sourceFile.text,
+            });
+          else
+            model.warnings.push({
+              code: 'EXPRESS_DYNAMIC_ROUTE',
+              message: 'Skipped an Express route with a non-static path.',
+            });
         }
       }
     }
@@ -166,20 +262,38 @@ function analyzeFile(sourceFile: ts.SourceFile, file: string): FileModel {
   return model;
 }
 
-function schemaForType(type: ts.TypeNode | undefined, schemas: Map<string, JsonSchema>): JsonSchema | undefined {
+function schemaForType(
+  type: ts.TypeNode | undefined,
+  schemas: Map<string, JsonSchema>,
+): JsonSchema | undefined {
   if (!type || !ts.isTypeReferenceNode(type)) return undefined;
   const name = type.typeName.getText();
   return schemas.get(name.split('.').at(-1)!);
 }
 
 function objectProperties(schema: JsonSchema | undefined): Record<string, JsonSchema> {
-  if (!schema || schema.type !== 'object' || !schema.properties || typeof schema.properties !== 'object') return {};
+  if (
+    !schema ||
+    schema.type !== 'object' ||
+    !schema.properties ||
+    typeof schema.properties !== 'object'
+  )
+    return {};
   return schema.properties as Record<string, JsonSchema>;
 }
 
-function applyRequestMetadata(endpoint: ApiEndpoint, record: RouteRecord, relatedSources: Array<{ fileName: string; sourceText: string }>): ScanWarning[] {
-  const analysis = analyzeSourceSchemas(record.sourceText, { fileName: record.file, relatedSources: relatedSources.filter((source) => source.fileName !== record.file) });
-  const schemas = new Map<string, JsonSchema>(analysis.schemas.map((entry): [string, JsonSchema] => [entry.name, entry.schema]));
+function applyRequestMetadata(
+  endpoint: ApiEndpoint,
+  record: RouteRecord,
+  relatedSources: Array<{ fileName: string; sourceText: string }>,
+): ScanWarning[] {
+  const analysis = analyzeSourceSchemas(record.sourceText, {
+    fileName: record.file,
+    relatedSources: relatedSources.filter((source) => source.fileName !== record.file),
+  });
+  const schemas = new Map<string, JsonSchema>(
+    analysis.schemas.map((entry): [string, JsonSchema] => [entry.name, entry.schema]),
+  );
   const warnings: SchemaWarning[] = analysis.warnings;
   const handlers = record.handlers;
   const sourceFile = record.sourceFile;
@@ -197,17 +311,29 @@ function applyRequestMetadata(endpoint: ApiEndpoint, record: RouteRecord, relate
       const queryProperties = objectProperties(querySchema);
       endpoint.parameters = endpoint.parameters.map((parameter) => ({
         ...parameter,
-        ...(parameter.in === 'path' && paramProperties[parameter.name] ? { schema: paramProperties[parameter.name] } : {}),
+        ...(parameter.in === 'path' && paramProperties[parameter.name]
+          ? { schema: paramProperties[parameter.name] }
+          : {}),
       }));
       for (const [name, schema] of Object.entries(queryProperties)) {
-        endpoint.parameters.push({ name, in: 'query', required: Array.isArray(querySchema?.required) && querySchema.required.includes(name), schema });
+        endpoint.parameters.push({
+          name,
+          in: 'query',
+          required: Array.isArray(querySchema?.required) && querySchema.required.includes(name),
+          schema,
+        });
       }
-      if (bodySchema) endpoint.requestBody = { required: true, content: { 'application/json': { schema: bodySchema } } };
+      if (bodySchema)
+        endpoint.requestBody = {
+          required: true,
+          content: { 'application/json': { schema: bodySchema } },
+        };
       const responseSchema = schemaForType(args[requestTypeIndexes.response], schemas);
-      if (responseSchema) endpoint.responses = endpoint.responses.map((response) => ({
-        ...response,
-        content: { 'application/json': { schema: responseSchema } },
-      }));
+      if (responseSchema)
+        endpoint.responses = endpoint.responses.map((response) => ({
+          ...response,
+          content: { 'application/json': { schema: responseSchema } },
+        }));
     } else if (typeName === 'RequestHandler') {
       const paramsSchema = schemaForType(args[0], schemas);
       const responseSchema = schemaForType(args[1], schemas);
@@ -217,20 +343,41 @@ function applyRequestMetadata(endpoint: ApiEndpoint, record: RouteRecord, relate
       const queryProperties = objectProperties(querySchema);
       endpoint.parameters = endpoint.parameters.map((parameter) => ({
         ...parameter,
-        ...(parameter.in === 'path' && paramProperties[parameter.name] ? { schema: paramProperties[parameter.name] } : {}),
+        ...(parameter.in === 'path' && paramProperties[parameter.name]
+          ? { schema: paramProperties[parameter.name] }
+          : {}),
       }));
       for (const [name, schema] of Object.entries(queryProperties)) {
-        endpoint.parameters.push({ name, in: 'query', required: Array.isArray(querySchema?.required) && querySchema.required.includes(name), schema });
+        endpoint.parameters.push({
+          name,
+          in: 'query',
+          required: Array.isArray(querySchema?.required) && querySchema.required.includes(name),
+          schema,
+        });
       }
-      if (bodySchema) endpoint.requestBody = { required: true, content: { 'application/json': { schema: bodySchema } } };
-      if (responseSchema) endpoint.responses = endpoint.responses.map((response) => ({ ...response, content: { 'application/json': { schema: responseSchema } } }));
+      if (bodySchema)
+        endpoint.requestBody = {
+          required: true,
+          content: { 'application/json': { schema: bodySchema } },
+        };
+      if (responseSchema)
+        endpoint.responses = endpoint.responses.map((response) => ({
+          ...response,
+          content: { 'application/json': { schema: responseSchema } },
+        }));
     }
   };
 
   const findVariableType = (name: string): ts.TypeNode | undefined => {
     let found: ts.TypeNode | undefined;
     const visit = (node: ts.Node): void => {
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name && node.type) found = node.type;
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.name.text === name &&
+        node.type
+      )
+        found = node.type;
       if (!found) ts.forEachChild(node, visit);
     };
     visit(sourceFile);
@@ -243,24 +390,43 @@ function applyRequestMetadata(endpoint: ApiEndpoint, record: RouteRecord, relate
       return;
     }
     const visit = (node: ts.Node): void => {
-      if ((ts.isArrowFunction(node) || ts.isFunctionExpression(node)) && node.parameters.length > 0) {
+      if (
+        (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
+        node.parameters.length > 0
+      ) {
         const requestParameter = node.parameters[0]!;
         applyRequestGeneric(requestParameter.type);
         if (node.parameters[1]?.type && ts.isTypeReferenceNode(node.parameters[1].type)) {
           const responseType = node.parameters[1].type;
           if (responseType.typeName.getText(sourceFile).split('.').at(-1) === 'Response') {
             const responseSchema = schemaForType(responseType.typeArguments?.[0], schemas);
-            if (responseSchema) endpoint.responses = endpoint.responses.map((response) => ({ ...response, content: { 'application/json': { schema: responseSchema } } }));
+            if (responseSchema)
+              endpoint.responses = endpoint.responses.map((response) => ({
+                ...response,
+                content: { 'application/json': { schema: responseSchema } },
+              }));
           }
         }
       }
       // Recognize static Zod validation such as CreateUserSchema.parse(req.body).
-      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'parse') {
-        const schemaName = ts.isIdentifier(node.expression.expression) ? node.expression.expression.text : undefined;
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === 'parse'
+      ) {
+        const schemaName = ts.isIdentifier(node.expression.expression)
+          ? node.expression.expression.text
+          : undefined;
         const argument = node.arguments[0];
-        if (schemaName && argument && ts.isPropertyAccessExpression(argument) && argument.name.text === 'body') {
+        if (
+          schemaName &&
+          argument &&
+          ts.isPropertyAccessExpression(argument) &&
+          argument.name.text === 'body'
+        ) {
           const schema = schemas.get(schemaName);
-          if (schema) endpoint.requestBody = { required: true, content: { 'application/json': { schema } } };
+          if (schema)
+            endpoint.requestBody = { required: true, content: { 'application/json': { schema } } };
         }
       }
       ts.forEachChild(node, visit);
@@ -269,7 +435,11 @@ function applyRequestMetadata(endpoint: ApiEndpoint, record: RouteRecord, relate
   };
 
   for (const handler of handlers) visitHandler(handler);
-  return warnings.map((warning) => ({ code: warning.code, message: warning.message, source: endpoint.source }));
+  return warnings.map((warning) => ({
+    code: warning.code,
+    message: warning.message,
+    source: endpoint.source,
+  }));
 }
 
 export class ExpressAdapter implements FrameworkAdapter {
@@ -295,11 +465,13 @@ export class ExpressAdapter implements FrameworkAdapter {
     // `app.route('/x').get(...).post(...)`, that means `post` is visited
     // before `get`. Restore source order so emitted endpoints are stable and
     // match the order in which methods are declared in the source file.
-    const routeRecords = models.flatMap((model) => model.routes).sort((a, b) => {
-      const fileOrder = a.file.localeCompare(b.file);
-      if (fileOrder !== 0) return fileOrder;
-      return a.order - b.order;
-    });
+    const routeRecords = models
+      .flatMap((model) => model.routes)
+      .sort((a, b) => {
+        const fileOrder = a.file.localeCompare(b.file);
+        if (fileOrder !== 0) return fileOrder;
+        return a.order - b.order;
+      });
     const mountRecords = models.flatMap((model) => model.mounts);
     const routesByReceiver = new Map<string, RouteRecord[]>();
     for (const route of routeRecords) {
@@ -314,15 +486,27 @@ export class ExpressAdapter implements FrameworkAdapter {
     }
 
     const emitted = new Set<string>();
-    const expand = (file: string, receiver: string, prefix: string, ancestry: Set<string>): void => {
+    const expand = (
+      file: string,
+      receiver: string,
+      prefix: string,
+      ancestry: Set<string>,
+    ): void => {
       const key = `${file}::${receiver}`;
       if (ancestry.has(key)) {
-        warnings.push({ code: 'EXPRESS_ROUTER_CYCLE', message: `Detected a circular Express router mount involving "${receiver}".` });
+        warnings.push({
+          code: 'EXPRESS_ROUTER_CYCLE',
+          message: `Detected a circular Express router mount involving "${receiver}".`,
+        });
         return;
       }
       const nextAncestry = new Set(ancestry).add(key);
       for (const route of routesByReceiver.get(key) ?? []) {
-        const endpoint = makeEndpoint(route, joinRoutePath(prefix, route.path), context.projectRoot);
+        const endpoint = makeEndpoint(
+          route,
+          joinRoutePath(prefix, route.path),
+          context.projectRoot,
+        );
         warnings.push(...applyRequestMetadata(endpoint, route, sourceTexts));
         if (!emitted.has(endpoint.id)) {
           emitted.add(endpoint.id);

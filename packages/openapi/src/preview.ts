@@ -15,13 +15,24 @@ export function generateOpenApiPreviewHtml(
   renderer: OpenApiPreviewRenderer = 'swagger',
 ): string {
   const spec = serializeForHtmlScript(document);
-  const title = typeof document === 'object' && document !== null && 'info' in document
-    && typeof (document as { info?: { title?: unknown } }).info?.title === 'string'
-    ? (document as { info: { title: string } }).info.title
-    : 'API Documentation';
-  const safeTitle = title.replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[character]!);
+  const title =
+    typeof document === 'object' &&
+    document !== null &&
+    'info' in document &&
+    typeof (document as { info?: { title?: unknown } }).info?.title === 'string'
+      ? (document as { info: { title: string } }).info.title
+      : 'API Documentation';
+  const safeTitle = title.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character]!,
+  );
 
   if (renderer === 'redoc') {
     return `<!doctype html>

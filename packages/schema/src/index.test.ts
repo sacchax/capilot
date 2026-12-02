@@ -14,12 +14,18 @@ describe('analyzeSourceSchemas', () => {
       required: ['id', 'active', 'address', 'roles', 'status'],
       properties: {
         id: { type: 'string' },
-        address: { type: 'object', properties: { city: { type: 'string' }, zip: { type: 'number' } }, required: ['city'] },
+        address: {
+          type: 'object',
+          properties: { city: { type: 'string' }, zip: { type: 'number' } },
+          required: ['city'],
+        },
         roles: { type: 'array', items: { type: 'string' } },
         status: { enum: ['active', 'disabled'] },
       },
     });
-    expect(result.schemas.find((schema) => schema.name === 'Search')?.schema).toMatchObject({ required: ['page'] });
+    expect(result.schemas.find((schema) => schema.name === 'Search')?.schema).toMatchObject({
+      required: ['page'],
+    });
   });
 
   it('extracts enums, tuples, intersections and utility types', () => {
@@ -30,10 +36,21 @@ describe('analyzeSourceSchemas', () => {
       type PartialBase = Partial<Base>;
       type Pair = [string, number];
     `);
-    expect(result.schemas.find((schema) => schema.name === 'Role')?.schema).toMatchObject({ enum: ['admin', 'user'] });
-    expect(result.schemas.find((schema) => schema.name === 'Admin')?.schema).toHaveProperty('allOf');
-    expect(result.schemas.find((schema) => schema.name === 'PartialBase')?.schema).toMatchObject({ type: 'object', required: [] });
-    expect(result.schemas.find((schema) => schema.name === 'Pair')?.schema).toMatchObject({ type: 'array', minItems: 2, maxItems: 2 });
+    expect(result.schemas.find((schema) => schema.name === 'Role')?.schema).toMatchObject({
+      enum: ['admin', 'user'],
+    });
+    expect(result.schemas.find((schema) => schema.name === 'Admin')?.schema).toHaveProperty(
+      'allOf',
+    );
+    expect(result.schemas.find((schema) => schema.name === 'PartialBase')?.schema).toMatchObject({
+      type: 'object',
+      required: [],
+    });
+    expect(result.schemas.find((schema) => schema.name === 'Pair')?.schema).toMatchObject({
+      type: 'array',
+      minItems: 2,
+      maxItems: 2,
+    });
   });
 
   it('extracts Zod objects, modifiers, constraints, enums and z.infer aliases', () => {
@@ -72,31 +89,50 @@ describe('analyzeSourceSchemas', () => {
   });
 });
 
-  it('resolves imported TypeScript declarations and Zod schemas across source files', () => {
-    const result = analyzeSourceSchemas(`
+it('resolves imported TypeScript declarations and Zod schemas across source files', () => {
+  const result = analyzeSourceSchemas(
+    `
       import type { Account as AccountDto } from '../types.js';
       import { CreateAccountSchema as CreateAccount } from '../schemas.js';
       export type Payload = AccountDto;
       const request = CreateAccount.parse({});
-    `, {
+    `,
+    {
       fileName: '/workspace/src/routes/accounts.ts',
       relatedSources: [
-        { fileName: '/workspace/src/types.ts', sourceText: `export interface Account { id: string; label?: string; owner: { email: string } }` },
-        { fileName: '/workspace/src/schemas.ts', sourceText: `import { z } from 'zod'; export const CreateAccountSchema = z.object({ name: z.string(), active: z.boolean().optional() });` },
+        {
+          fileName: '/workspace/src/types.ts',
+          sourceText: `export interface Account { id: string; label?: string; owner: { email: string } }`,
+        },
+        {
+          fileName: '/workspace/src/schemas.ts',
+          sourceText: `import { z } from 'zod'; export const CreateAccountSchema = z.object({ name: z.string(), active: z.boolean().optional() });`,
+        },
       ],
-    });
-    expect(result.schemas.find((entry) => entry.name === 'AccountDto')?.schema).toMatchObject({
-      type: 'object', required: ['id', 'owner'], properties: { id: { type: 'string' }, owner: { type: 'object' } },
-    });
-    expect(result.schemas.find((entry) => entry.name === 'CreateAccount')?.schema).toMatchObject({
-      type: 'object', required: ['name'], properties: { name: { type: 'string' }, active: { type: 'boolean' } },
-    });
+    },
+  );
+  expect(result.schemas.find((entry) => entry.name === 'AccountDto')?.schema).toMatchObject({
+    type: 'object',
+    required: ['id', 'owner'],
+    properties: { id: { type: 'string' }, owner: { type: 'object' } },
   });
+  expect(result.schemas.find((entry) => entry.name === 'CreateAccount')?.schema).toMatchObject({
+    type: 'object',
+    required: ['name'],
+    properties: { name: { type: 'string' }, active: { type: 'boolean' } },
+  });
+});
 
 describe('toOpenApiSchema', () => {
   it('removes CAPILOT-only optional metadata recursively', () => {
-    expect(toOpenApiSchema({ type: 'object', properties: { name: { type: 'string', 'x-capilot-optional': true } } })).toEqual({
-      type: 'object', properties: { name: { type: 'string' } },
+    expect(
+      toOpenApiSchema({
+        type: 'object',
+        properties: { name: { type: 'string', 'x-capilot-optional': true } },
+      }),
+    ).toEqual({
+      type: 'object',
+      properties: { name: { type: 'string' } },
     });
   });
 });
